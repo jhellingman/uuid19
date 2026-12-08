@@ -87,31 +87,6 @@ export function formatUUID19(raw32, format = 'uuid') {
   }
 }
 
-// function digitsToUUID(digits) {
-//   const payload = digits.slice(0, 31);
-//   if (digits[31] !== computeCheckDigit(payload)) {
-//     return null;
-//   }
-//
-//   let value = 0n;
-//   for (const d of payload) {
-//     value = value * BASE + BigInt(d);
-//   }
-//
-//   if (value >= (1n << 128n)) {
-//     return null;
-//   }
-//
-//   const hex = value.toString(16).padStart(32, '0');
-//   return [
-//     hex.slice(0, 8),
-//     hex.slice(8, 12),
-//     hex.slice(12, 16),
-//     hex.slice(16, 20),
-//     hex.slice(20, 32),
-//   ].join('-');
-// }
-
 /**
  * Encodes a standard UUID string into a UUID-19 string.
  * @param {string} uuid - Standard 36-char (with hyphens) or 32-char hex UUID
@@ -130,16 +105,6 @@ export function encodeUUID19(uuid, { format = 'uuid' } = {}) {
 
   let value = BigInt('0x' + hex);
   const raw32 = encodeBigIntFixed(value, 31);
-  // const digits = new Array(31).fill(0);
-  //
-  // for (let i = 30; i >= 0; i--) {
-  //   digits[i] = Number(value % BASE);
-  //   value = value / BASE;
-  // }
-  //
-  // const checkValue = computeCheckDigit(digits);
-  // const fullDigits = [...digits, checkValue];
-  // const raw32 = fullDigits.map((d) => ALPHABET[d]).join('');
 
   return formatUUID19(raw32, format);
 }
@@ -171,55 +136,6 @@ export function decodeUUID19(encodedStr) {
     hex.slice(16, 20),
     hex.slice(20, 32),
   ].join('-');
-
-  //
-  // const normalized = [];
-  // let ambiguousIndex = -1;
-  // let candidates = null;
-  //
-  // for (let i = 0; i < raw.length; i++) {
-  //   const ch = raw[i];
-  //   const mapped = HOMOGLYPH_MAP[ch] || ch;
-  //   const alphabetIdx = ALPHABET.indexOf(mapped);
-  //
-  //   if (alphabetIdx !== -1) {
-  //     normalized.push(alphabetIdx);
-  //   } else if (AMBIGUOUS_MAP[ch]) {
-  //     if (ambiguousIndex !== -1) {
-  //       throw new Error(
-  //         `Multiple ambiguous characters found at positions ${ambiguousIndex + 1} and ${i + 1}`
-  //       );
-  //     }
-  //     ambiguousIndex = i;
-  //     candidates = AMBIGUOUS_MAP[ch];
-  //     normalized.push(-1);
-  //   } else {
-  //     throw new Error(`Invalid character '${ch}' at position ${i + 1}`);
-  //   }
-  // }
-  //
-  // // Path 1: No ambiguous characters
-  // if (ambiguousIndex === -1) {
-  //   const uuid = digitsToUUID(normalized);
-  //   if (!uuid) {
-  //     throw new Error('Checksum mismatch: typo detected in UUID-19 string');
-  //   }
-  //   return uuid;
-  // }
-  //
-  // // Path 2: Attempt single-character disambiguation using check-digit
-  // for (const candidateChar of candidates) {
-  //   const attempt = [...normalized];
-  //   attempt[ambiguousIndex] = ALPHABET.indexOf(candidateChar);
-  //   const uuid = digitsToUUID(attempt);
-  //   if (uuid) {
-  //     return uuid;
-  //   }
-  // }
-  //
-  // throw new Error(
-  //   `Could not resolve ambiguous character '${raw[ambiguousIndex]}' at position ${ambiguousIndex + 1}`
-  // );
 }
 
 /**
@@ -343,15 +259,7 @@ export function encodeInt19(num, length = 7) {
     );
   }
 
-  let temp = valueBig;
-  const digits = new Array(payloadLen).fill(0);
-  for (let i = payloadLen - 1; i >= 0; i--) {
-    digits[i] = Number(temp % BASE);
-    temp = temp / BASE;
-  }
-
-  const checkValue = computeCheckDigit(digits);
-  return [...digits, checkValue].map((d) => ALPHABET[d]).join('');
+  return encodeBigIntFixed(valueBig, payloadLen);
 }
 
 /**
@@ -386,7 +294,6 @@ export function isValidInt19(encodedStr) {
   }
 }
 
-
 /**
  * Computes the modular multiplicative inverse of `a` modulo `m` (where gcd(a, m) === 1).
  */
@@ -402,48 +309,6 @@ function modInverse(a, m) {
 
   return oldS < 0n ? oldS + m : oldS;
 }
-//
-// /**
-//  * Creates a 1-to-1 reversible bijective scrambler over the Base-19 domain [0, 19^(length - 1)).
-//  * @param {{ length?: number, multiplier?: bigint | number, offset?: bigint | number }} [options]
-//  */
-// export function createScrambler19({
-//                                     length = 7,
-//                                     multiplier = 29075881n,
-//                                     offset = 1357911n,
-//                                   } = {}) {
-//   if (!Number.isInteger(length) || length < 2) {
-//     throw new RangeError('Total length must be at least 2 characters');
-//   }
-//
-//   const payloadLen = length - 1;
-//   const mod = BASE ** BigInt(payloadLen);
-//
-//   const a = ((BigInt(multiplier) % mod) + mod) % mod;
-//   const b = ((BigInt(offset) % mod) + mod) % mod;
-//
-//   if (a === 0n || a % BASE === 0n) {
-//       throw new Error('Multiplier must not be 0 or divisible by 19');
-//   }
-//   const aInv = modInverse(a, mod);
-//   return {
-//     modulus: mod,
-//     scramble(id) {
-//       const x = BigInt(id);
-//       if (x < 0n || x >= mod) {
-//         throw new RangeError('ID ${x} must be between 0 and ${mod - 1n}');
-//       }
-//       return (a * x + b) % mod;
-//     },
-//     unscramble(scrambledId) {
-//       const y = BigInt(scrambledId);
-//       if (y < 0n || y >= mod) {
-//         throw new RangeError('Scrambled ID ${y} must be between 0 and ${mod - 1n}');
-//       }
-//       return ((((y - b) % mod) + mod) % mod * aInv) % mod;
-//     },
-//   };
-// }
 
 /**
  * Creates a 1-to-1 reversible bijective scrambler over the Base-19 domain [0, 19^(length - 1)).
@@ -541,4 +406,3 @@ export function suggestScramblerParams(length = 7) {
 
   return { length, multiplier, offset };
 }
-

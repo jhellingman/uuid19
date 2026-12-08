@@ -1,6 +1,6 @@
 # UUID-19
 
-**The exact same 32-character footprint and mental effort as a standard UUID—with built-in typo detection and cross-script keyboard safety.**
+**The exact same 32-character footprint and mental effort as a standard UUID, with built-in typo detection and cross-script keyboard safety.**
 
 ## Motivation
 
@@ -42,26 +42,26 @@ Standard hexadecimal UUIDs (`550e8400-e29b-41d4-a716-446655440000`) were designe
 
 ## Comparison
 
-| Feature | Standard UUID (Hex) | UUID-19 |
-| :--- | :--- | :--- |
-| **Payload Characters** | 32 | 31 |
-| **Check Characters** | 0 | 1 (Modulo-19) |
-| **Total Length** | 32 chars (36 with hyphens) | **32 chars (36 with hyphens)** |
-| **Single-Typo Detection** | 0% | **100%** |
-| **Adjacent Swap Detection** | 0% | **100%** |
-| **Latin / Greek / Cyrillic Safe** | No (`C`, `D`, `F` differ) | **Yes (100% shared glyphs)** |
+| Feature                           | Standard UUID (Hex)        | UUID-19                        |
+|:----------------------------------|:---------------------------|:-------------------------------|
+| **Payload Characters**            | 32                         | 31                             |
+| **Check Characters**              | 0                          | 1 (Modulo-19)                  |
+| **Total Length**                  | 32 chars (36 with hyphens) | **32 chars (36 with hyphens)** |
+| **Single-Typo Detection**         | 0%                         | **100%**                       |
+| **Adjacent Swap Detection**       | 0%                         | **100%**                       |
+| **Latin / Greek / Cyrillic Safe** | No (`C`, `D`, `F` differ)  | **Yes (100% shared glyphs)**   |
 
 
 ## Prior Art & Comparison
 
 Several established encodings address parts of the human-readability problem, but **UUID-19** combines cross-script keyboard safety, prime-modulus error detection, and the exact 32-character UUID footprint:
 
-| Encoding | Total Length (128-bit) | Check Digit | Case-Insensitive | Cross-Script Safe (Latin / Greek / Cyrillic) |
-| :--- | :--- | :--- | :--- | :--- |
-| **Standard UUID (Hex)** | 32 chars (+4 hyphens) | None | Yes | No (`C`, `D`, `F` differ) |
-| **Crockford's Base32** | 26–27 chars | Optional (Mod-37) | Yes | No (Latin-only letters) |
-| **Base58Check** | ~22–28 chars | Yes (SHA-256) | No (mixed-case) | No (Latin-only letters) |
-| **UUID-19** | **32 chars (+4 hyphens)** | **Built-in (Mod-19)** | **Yes** | **Yes (`0–9`, `ABEHKMPTX`)** |
+| Encoding                | Total Length (128-bit)    | Check Digit           | Case-Insensitive | Cross-Script Safe (Latin / Greek / Cyrillic) |
+|:------------------------|:--------------------------|:----------------------|:-----------------|:---------------------------------------------|
+| **Standard UUID (Hex)** | 32 chars (+4 hyphens)     | None                  | Yes              | No (`C`, `D`, `F` differ)                    |
+| **Crockford's Base32**  | 26–27 chars               | Optional (Mod-37)     | Yes              | No (Latin-only letters)                      |
+| **Base58Check**         | ~22–28 chars              | Yes (SHA-256)         | No (mixed-case)  | No (Latin-only letters)                      |
+| **UUID-19**             | **32 chars (+4 hyphens)** | **Built-in (Mod-19)** | **Yes**          | **Yes (`0–9`, `ABEHKMPTX`)**                 |
 
 * **Crockford's Base32:** Inspired UUID-19's lookalike normalization (`O→0`, `I/L→1`) and prime-modulus check digit, but compresses UUIDs to 26–27 characters and uses Latin-specific letters (`C`, `D`, `F`, `G`, `J`, `N`, `Q`, `R`, `S`, `V`, `W`, `Y`, `Z`).
 * **Base58 / Base58Check:** Removes visually ambiguous characters (`0`, `O`, `I`, `l`), but relies on case-sensitive mixed-case Latin letters, making manual entry harder across different keyboard layouts.
