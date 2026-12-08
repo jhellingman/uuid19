@@ -1,0 +1,43 @@
+{
+  "name": "uuid-19",
+  "version": "1.0.0",
+  "description": "Human-friendly, cross-script (Latin/Greek/Cyrillic) UUID encoding with Modulo-19 check-digit error detection and visual confusable recovery.",
+  "type": "module",
+  "main": "./uuid19.js",
+  "types": "./uuid19.d.ts",
+  "bin": {
+    "uuid-19": "./cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./uuid19.d.ts",
+      "import": "./uuid19.js"
+    }
+  },
+  "files": [
+    "uuid19.js",
+    "uuid19.d.ts",
+    "cli.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test uuid19.test.js",
+    "typecheck": "tsc --noEmit --allowJs --checkJs uuid19.js"
+  },
+  "keywords": [
+    "uuid",
+    "uuid-19",
+    "base19",
+    "human-friendly",
+    "checksum",
+    "homoglyph",
+    "cyrillic",
+    "greek",
+    "encoding"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

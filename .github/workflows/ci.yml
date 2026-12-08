@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  test:
+    name: Test & Typecheck (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [18, 20, 22]
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js ${{ matrix.node-version }}
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ matrix.node-version }}
+
+    - name: Run unit and fuzz tests
+      run: npm test
+
+    - name: Verify CLI commands
+      run: |
+        GENERATED=$(node cli.js)
+        echo "Generated UUID-19: $GENERATED"
+        node cli.js validate "$GENERATED"
+        DECODED=$(node cli.js decode "$GENERATED")
+        echo "Decoded UUID: $DECODED"
+
+    - name: Typecheck JS & .d.ts declarations
+      if: matrix.node-version == 22
+      run: npx -p typescript tsc --noEmit --allowJs --checkJs --target es2022 --module nodenext uuid19.js uuid19.d.ts
