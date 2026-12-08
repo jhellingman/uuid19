@@ -7,6 +7,7 @@ export const ALPHABET = 'XTPMKHEBA9876543210';
 const BASE = 19n;
 
 // Unambiguous 1-to-1 homoglyphs and visual confusables
+/** @type {Record<string, string>} */
 const HOMOGLYPH_MAP = {
   // Exact homoglyphs & case normalization (Latin, Cyrillic, Greek)
   a: 'A', '\u0410': 'A', '\u0430': 'A', '\u0391': 'A', '\u03B1': 'A', // A, А, а, Α, α
@@ -39,6 +40,7 @@ const HOMOGLYPH_MAP = {
 };
 
 // Multi-candidate visual confusables resolved deterministically via check-digit
+/** @type {Record<string, string[]>} */
 const AMBIGUOUS_MAP = {
   G: ['6', '0'], g: ['6', '0'],
   C: ['0', '6'], c: ['0', '6'],
@@ -52,6 +54,8 @@ const AMBIGUOUS_MAP = {
 /**
  * Computes the Modulo-19 weighted check value (0-18) for 31 payload digits.
  * Uses weights 1..18 (never a multiple of 19) so every position is protected.
+ * @param {number[]} digits
+ * @returns {number}
  */
 function computeCheckDigit(digits) {
   let sum = 0;
@@ -128,6 +132,10 @@ export function decodeUUID19(encodedStr) {
   const maxUUID = (1n << 128n) - 1n;
   const value = decodeRawToBigInt(raw, maxUUID);
 
+  if (value === null) {
+    throw new Error('Invalid UUID-19 value');
+  }
+
   const hex = value.toString(16).padStart(32, '0');
   return [
     hex.slice(0, 8),
@@ -140,6 +148,9 @@ export function decodeUUID19(encodedStr) {
 
 /**
  * Converts a non-negative BigInt into a fixed-length Base-19 string with trailing check character.
+ * @param {bigint} valueBig
+ * @param {number} payloadLen
+ * @returns {string}
  */
 function encodeBigIntFixed(valueBig, payloadLen) {
   let temp = valueBig;
@@ -158,10 +169,16 @@ function encodeBigIntFixed(valueBig, payloadLen) {
  * Normalizes a stripped Base-19 string, validates its check character, and resolves
  * at most one ambiguous confusable character using the check digit.
  * Returns the decoded non-negative BigInt payload.
+ * @param {string} raw
+ * @param {bigint | null} [maxAllowedValue]
+ * @returns {bigint}
  */
 function decodeRawToBigInt(raw, maxAllowedValue = null) {
+  /** @type {number[]} */
   const normalized = [];
   let ambiguousIndex = -1;
+
+  /** @type {string[] | null} */
   let candidates = null;
 
   for (let i = 0; i < raw.length; i++) {
@@ -185,6 +202,10 @@ function decodeRawToBigInt(raw, maxAllowedValue = null) {
     }
   }
 
+  /**
+   * @param {number[]} digits
+   * @returns {bigint | null}
+   */
   const tryValidateDigits = (digits) => {
     const payload = digits.slice(0, -1);
     if (digits[digits.length - 1] !== computeCheckDigit(payload)) {
@@ -296,6 +317,9 @@ export function isValidInt19(encodedStr) {
 
 /**
  * Computes the modular multiplicative inverse of `a` modulo `m` (where gcd(a, m) === 1).
+ * @param {bigint} a
+ * @param {bigint} m
+ * @returns {bigint}
  */
 function modInverse(a, m) {
   let [oldR, r] = [a % m, m];
@@ -367,6 +391,10 @@ export function createScrambler19({
   return {
     modulus: mod,
 
+    /**
+     * @param {bigint | number} id
+     * @returns {bigint}
+     */
     scramble(id) {
       const x = BigInt(id);
       if (x < 0n || x >= mod) {
@@ -375,6 +403,10 @@ export function createScrambler19({
       return (a * x + b) % mod;
     },
 
+    /**
+     * @param {bigint | number} scrambledId
+     * @returns {bigint}
+     */
     unscramble(scrambledId) {
       const y = BigInt(scrambledId);
       if (y < 0n || y >= mod) {
