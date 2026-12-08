@@ -12,6 +12,8 @@ Standard hexadecimal UUIDs (`550e8400-e29b-41d4-a716-446655440000`) were designe
 
 **UUID-19** solves all three problems while keeping the **exact same 32-character length** (36 characters with standard `8-4-4-4-12` hyphens) so it fits into existing UI inputs, database columns, and user expectations without extra length.
 
+That UUID shown above is `X9ET3AT2-P2B3-3835-65A6-868KT5972MHK` in UUID-19 format. It can also be entered as `x9et3at2-p2b3-3835-65a6-868kt5972mhk`, or even as `х9ет-3ат2-р2в3-3835-65а6-868к-т597-2мнк` or `χ9ετ 3ατ2 ρ2β3 3835 65α6 868κ τ597 2μηκ` if the user happens to have a Cyrillic or Greek keyboard.
+
 ## Use Cases
 
 **UUID-19** is ideal whenever an existing system uses 128-bit UUIDs under the hood, cannot shorten them, and still requires humans to read, write, or type them across international keyboards:
