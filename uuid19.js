@@ -176,6 +176,7 @@ function encodeBigIntFixed(valueBig, payloadLen) {
  * @param {string} raw
  * @param {bigint | null} [maxAllowedValue]
  * @returns {bigint}
+ * @throws {Error}
  */
 function decodeRawToBigInt(raw, maxAllowedValue = null) {
   /** @type {number[]} */
