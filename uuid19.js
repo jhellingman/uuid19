@@ -83,7 +83,11 @@ export function formatUUID19(raw32, format = 'uuid') {
       return `${raw32.slice(0, 8)}-${raw32.slice(8, 12)}-${raw32.slice(12, 16)}-${raw32.slice(16, 20)}-${raw32.slice(20, 32)}`;
     case 'quad':
       // 8 blocks of 4 characters (39 characters total)
-      return raw32.match(/.{1,4}/g).join('-');
+      const match = raw32.match(/.{1,4}/g);
+      if (!match) {
+        throw new Error('Unable to format raw UUID-19 string');
+      }
+      return match.join('-');
     case 'none':
       return raw32;
     default:
@@ -229,12 +233,14 @@ function decodeRawToBigInt(raw, maxAllowedValue = null) {
     return result;
   }
 
-  for (const candidateChar of candidates) {
-    const attempt = [...normalized];
-    attempt[ambiguousIndex] = ALPHABET.indexOf(candidateChar);
-    const result = tryValidateDigits(attempt);
-    if (result !== null) {
-      return result;
+  if (candidates !== null) {
+    for (const candidateChar of candidates) {
+      const attempt = [...normalized];
+      attempt[ambiguousIndex] = ALPHABET.indexOf(candidateChar);
+      const result = tryValidateDigits(attempt);
+      if (result !== null) {
+        return result;
+      }
     }
   }
 
