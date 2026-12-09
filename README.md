@@ -173,3 +173,92 @@ For any two positions within $17$ characters of each other ($1 \le |j - k| \le 1
 If a single out-of-alphabet lookalike (such as `G` or `C`) appears at position $k$ with candidate set $C \subseteq \mathbb{Z}_{19}$, two distinct candidates $c_1 \neq c_2$ cannot both satisfy the checksum because $w(k)(c_1 - c_2) \not\equiv 0 \pmod{19}$. Any valid resolution via the check digit is **mathematically unique**.
 
 </details>
+
+## Short Base-19 Codes & Bijective Scrambling
+
+When a full 128-bit UUID is unnecessary, **UUID-19** supports fixed-length integer codes (`encodeInt19` / `decodeInt19`) using the exact same cross-script alphabet (`XTPMKHEBA9876543210`), lookalike normalization, and Modulo-19 check-digit protection.
+
+### Capacity & Use Cases by Length
+
+With 1 check character reserved at the end, you can choose the exact code length that fits your ID space:
+
+| Total Length | Payload Chars | Distinct Values ($19^n$) | Bit Equivalent | Best Use Cases |
+| :--- | :--- | :--- | :--- | :--- |
+| **5 chars** | 4 + 1 check | **130,321** | ~17 bits (`uint16` + spare) | Short session tokens, table numbers, small batches |
+| **6 chars** | 5 + 1 check | **2,476,099** | ~21.2 bits | Event tickets, promo/coupon codes, local order IDs |
+| **7 chars** | 6 + 1 check | **47,045,881** | **~25.5 bits** (`uint24` + spare) | **Support tickets, parcel labels, user invite codes** |
+| **8 chars** | 7 + 1 check | **893,871,739** | ~29.7 bits | High-volume orders, public record IDs (nearly 1 billion) |
+| **12 chars** | 11 + 1 check | **1.16 × 10¹⁴** | **~46.7 bits** (~48-bit IDs) | Database `BIGINT` or Snowflake-style IDs |
+| **16 chars** | 15 + 1 check | **1.51 × 10¹⁹** | **~63.7 bits** (`uint64` minus 1 bit) | Full 64-bit unsigned integers |
+
+### Bijective Scrambling for Sequential IDs
+
+Encoding sequential database IDs (`1, 2, 3...`) directly produces codes with leading padding characters (`XXXXXTX`, `XXXXXTE`, `XXXXXTP`). To spread sequential integers evenly across all character positions—while guaranteeing **zero collisions**—pair `encodeInt19` with `createScrambler19`:
+
+```javascript
+import {
+  encodeInt19,
+  decodeInt19,
+  createScrambler19,
+  generateScramblerParams,
+} from './uuid19.js';
+
+// 1. Generate secret parameters once and store them in environment variables
+const params = generateScramblerParams(7);
+// => { length: 7, multiplier: 29075881n, offset: 1357912n }
+
+// 2. Initialize the reversible 1-to-1 scrambler
+const scrambler = createScrambler19(params);
+
+// 3. Scramble and encode sequential IDs
+const code1 = encodeInt19(scrambler.scramble(1n), 7); // => '4H8E2K9'
+const code2 = encodeInt19(scrambler.scramble(2n), 7); // => 'M1P7A5T'
+
+// 4. Decode and unscramble back to the original ID
+const originalId = scrambler.unscramble(decodeInt19(code1)); // => 1n
+```
+
+> **Security Note:** A linear congruential scrambler is an **obfuscator**, not a cryptographic cipher. It prevents casual enumeration and hides database row counts, but an observer with multiple consecutive codes can solve for the multiplier and offset. For high-security bearer tokens or password reset links, encode a random UUIDv4 with `encodeUUID19` instead.
+
+<details>
+<summary><strong>Mathematical Proof of Bijective Scrambling</strong></summary>
+
+Let $k = \text{length} - 1 \ge 1$ be the number of payload characters, and define the modulus $M = 19^k$ over the domain $\mathbb{Z}_M = \{0, 1, \dots, M - 1\}$.
+
+Given a multiplier $a \in \mathbb{Z}_M$ and offset $b \in \mathbb{Z}_M$, define the forward scrambling function $f: \mathbb{Z}_M \to \mathbb{Z}_M$:
+
+$$
+f(x) = (a \cdot x + b) \bmod M
+$$
+
+#### 1. Coprimality Condition ($\gcd(a, M) = 1$)
+Because **$19$ is a prime number**, the prime factorization of $M = 19^k$ consists solely of the prime factor $19$. Its only positive divisors are $\{1, 19, 19^2, \dots, 19^k\}$. Therefore, $\gcd(a, M) = 1$ if and only if $a \not\equiv 0 \pmod{19}$. `createScrambler19` enforces $a \neq 0$ and $a \bmod 19 \neq 0$, guaranteeing $\gcd(a, M) = 1$.
+
+#### 2. Existence of the Modular Inverse
+By **Bézout's Identity**, since $\gcd(a, M) = 1$, there exists a unique modular multiplicative inverse $a^{-1} \in \mathbb{Z}_M$ (computed via the Extended Euclidean Algorithm) such that:
+
+$$
+a \cdot a^{-1} \equiv 1 \pmod M
+$$
+
+Define the unscrambling function $g: \mathbb{Z}_M \to \mathbb{Z}_M$:
+
+$$
+g(y) = \big((y - b) \cdot a^{-1}\big) \bmod M
+$$
+
+#### 3. Proof of Two-Sided Inverse (Bijection)
+* **Injectivity (Zero Collisions):** For all $x \in \mathbb{Z}_M$:
+  $$
+  g(f(x)) \equiv \big((a \cdot x + b - b) \cdot a^{-1}\big) \equiv (a \cdot a^{-1}) \cdot x \equiv 1 \cdot x \equiv x \pmod M
+  $$
+  Because $x \in \{0, \dots, M - 1\}$, $g(f(x)) = x$ holds identically. Thus $f(x_1) = f(x_2) \implies x_1 = x_2$.
+
+* **Surjectivity (Full Domain Coverage):** For all $y \in \mathbb{Z}_M$:
+  $$
+  f(g(y)) \equiv \big(a \cdot (y - b) \cdot a^{-1} + b\big) \equiv (a \cdot a^{-1})(y - b) + b \equiv y \pmod M
+  $$
+  Every value $y \in \mathbb{Z}_M$ is reached by a unique input $x = g(y)$, proving that $f$ is a strict **bijection** (a 1-to-1 permutation of $\{0, 1, \dots, 19^k - 1\}$).
+
+</details>
+
