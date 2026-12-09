@@ -40,6 +40,11 @@ Options:
   --json                  Output scrambler-params as JSON instead of .env lines
   -h, --help              Show this help message
 
+Environment Variables:
+  UUID19_SCRAMBLER_LENGTH      Default code length when --length is omitted
+  UUID19_SCRAMBLER_MULTIPLIER  Secret multiplier (overrides library default)
+  UUID19_SCRAMBLER_OFFSET      Secret offset (overrides library default)
+
 Examples:
   uuid-19
   uuid-19 new --format quad
@@ -50,14 +55,44 @@ Examples:
   uuid-19 scrambler-params --length 7
 `.trim();
 
+/**
+ * Parses a BigInt from CLI flags or environment variables, tolerating a trailing 'n'.
+ */
+function parseBigIntValue(raw, label) {
+  const cleaned = String(raw).trim().replace(/n$/i, '');
+  if (!/^-?\d+$/.test(cleaned)) {
+    throw new Error(`Invalid integer for ${label}: '${raw}'`);
+  }
+  return BigInt(cleaned);
+}
+
+function getEnvDefaults() {
+  const envLength = process.env.UUID19_SCRAMBLER_LENGTH;
+  const envMultiplier = process.env.UUID19_SCRAMBLER_MULTIPLIER;
+  const envOffset = process.env.UUID19_SCRAMBLER_OFFSET;
+
+  return {
+    length: envLength ? Number(envLength) : 7,
+    lengthFromEnv: Boolean(envLength),
+    multiplier: envMultiplier
+        ? parseBigIntValue(envMultiplier, 'UUID19_SCRAMBLER_MULTIPLIER')
+        : undefined,
+    offset: envOffset
+        ? parseBigIntValue(envOffset, 'UUID19_SCRAMBLER_OFFSET')
+        : undefined,
+  };
+}
+
 function parseArgs(argv) {
+  const env = getEnvDefaults();
   const args = [];
   let format = 'uuid';
-  let length = 7;
+  let length = env.length;
+  let lengthExplicit = false;
   let scramble = false;
   let json = false;
-  let multiplier;
-  let offset;
+  let multiplier = env.multiplier;
+  let offset = env.offset;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -71,20 +106,22 @@ function parseArgs(argv) {
       format = arg.split('=')[1];
     } else if (arg === '--length') {
       length = Number(argv[++i]);
+      lengthExplicit = true;
     } else if (arg.startsWith('--length=')) {
       length = Number(arg.split('=')[1]);
+      lengthExplicit = true;
     } else if (arg === '--scramble') {
       scramble = true;
     } else if (arg === '--json') {
       json = true;
     } else if (arg === '--multiplier') {
-      multiplier = BigInt(argv[++i]);
+      multiplier = parseBigIntValue(argv[++i], '--multiplier');
     } else if (arg.startsWith('--multiplier=')) {
-      multiplier = BigInt(arg.split('=')[1]);
+      multiplier = parseBigIntValue(arg.split('=')[1], '--multiplier');
     } else if (arg === '--offset') {
-      offset = BigInt(argv[++i]);
+      offset = parseBigIntValue(argv[++i], '--offset');
     } else if (arg.startsWith('--offset=')) {
-      offset = BigInt(arg.split('=')[1]);
+      offset = parseBigIntValue(arg.split('=')[1], '--offset');
     } else {
       args.push(arg);
     }
@@ -95,6 +132,7 @@ function parseArgs(argv) {
     input: args[1],
     format,
     length,
+    lengthExplicit,
     scramble,
     json,
     multiplier,
@@ -152,7 +190,7 @@ try {
 
     case 'encode-int': {
       if (!input) throw new Error('Missing integer to encode.');
-      let value = BigInt(input);
+      let value = parseBigIntValue(input, 'input');
       if (scramble) {
         value = buildScrambler(opts).scramble(value);
       }
