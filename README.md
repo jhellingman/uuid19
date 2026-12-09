@@ -24,7 +24,7 @@ That UUID shown above is `X9ET3AT2-P2B3-3835-65A6-868KT5972MHK` in UUID-19 forma
 * **IoT Device Stickers & Hardware Provisioning:** Print 128-bit device IDs on chassis labels that always start with a letter (`X` or `T`—safe for hostnames, SSIDs, and variable names) and reject manual setup typos instantly.
 * **Paper Recovery Keys & Offline Backups:** Recover handwritten lookalikes (`0`/`O`, `1`/`I`/`l`, `2`/`Z`, `5`/`S`, `6`/`G`/`C`) automatically via visual normalization and Modulo-19 check-digit disambiguation.
 
-> **When not to use:** For pure machine-to-machine APIs where humans never read or type the identifier, standard hexadecimal or binary UUIDs are simpler and require zero encoding overhead.
+> **When not to use:** For pure machine-to-machine APIs where humans never read or type the identifier, standard hexadecimal or binary UUIDs are simpler and require zero encoding overhead. For scenarios where the ID or token does not require the full 132-bit capacity of a UUID, shorter tokens are strongly preferred. See [Short Base-19 Codes and Bijective Scrambling](#short-base-19-codes-and-bijective-scrambling) for that use case.
 
 ## How It Works
 
@@ -174,22 +174,22 @@ If a single out-of-alphabet lookalike (such as `G` or `C`) appears at position $
 
 </details>
 
-## Short Base-19 Codes & Bijective Scrambling
+## Short Base-19 Codes and Bijective Scrambling
 
 When a full 128-bit UUID is unnecessary, **UUID-19** supports fixed-length integer codes (`encodeInt19` / `decodeInt19`) using the exact same cross-script alphabet (`XTPMKHEBA9876543210`), lookalike normalization, and Modulo-19 check-digit protection.
 
-### Capacity & Use Cases by Length
+### Capacity and Use Cases by Length
 
 With 1 check character reserved at the end, you can choose the exact code length that fits your ID space:
 
-| Total Length | Payload Chars | Distinct Values ($19^n$) | Bit Equivalent | Best Use Cases |
-| :--- | :--- | :--- | :--- | :--- |
-| **5 chars** | 4 + 1 check | **130,321** | ~17 bits (`uint16` + spare) | Short session tokens, table numbers, small batches |
-| **6 chars** | 5 + 1 check | **2,476,099** | ~21.2 bits | Event tickets, promo/coupon codes, local order IDs |
-| **7 chars** | 6 + 1 check | **47,045,881** | **~25.5 bits** (`uint24` + spare) | **Support tickets, parcel labels, user invite codes** |
-| **8 chars** | 7 + 1 check | **893,871,739** | ~29.7 bits | High-volume orders, public record IDs (nearly 1 billion) |
-| **12 chars** | 11 + 1 check | **1.16 × 10¹⁴** | **~46.7 bits** (~48-bit IDs) | Database `BIGINT` or Snowflake-style IDs |
-| **16 chars** | 15 + 1 check | **1.51 × 10¹⁹** | **~63.7 bits** (`uint64` minus 1 bit) | Full 64-bit unsigned integers |
+| Total Length | Payload Chars | Distinct Values ($19^n$) | Bit Equivalent                        | Best Use Cases                                           |
+|:-------------|:--------------|:-------------------------|:--------------------------------------|:---------------------------------------------------------|
+| **5 chars**  | 4 + 1 check   | **130,321**              | ~17 bits (`uint16` + spare)           | Short session tokens, table numbers, small batches       |
+| **6 chars**  | 5 + 1 check   | **2,476,099**            | ~21.2 bits                            | Event tickets, promo/coupon codes, local order IDs       |
+| **7 chars**  | 6 + 1 check   | **47,045,881**           | **~25.5 bits** (`uint24` + spare)     | **Support tickets, parcel labels, user invite codes**    |
+| **8 chars**  | 7 + 1 check   | **893,871,739**          | ~29.7 bits                            | High-volume orders, public record IDs (nearly 1 billion) |
+| **12 chars** | 11 + 1 check  | **1.16 × 10¹⁴**          | **~46.7 bits** (~48-bit IDs)          | Database `BIGINT` or Snowflake-style IDs                 |
+| **16 chars** | 15 + 1 check  | **1.51 × 10¹⁹**          | **~63.7 bits** (`uint64` minus 1 bit) | Full 64-bit unsigned integers                            |
 
 ### Bijective Scrambling for Sequential IDs
 

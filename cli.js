@@ -10,6 +10,7 @@ import {
   decodeInt19,
   isValidInt19,
   createScrambler19,
+  generateScramblerParams,
 } from './uuid19.js';
 
 const HELP_TEXT = `
@@ -28,6 +29,7 @@ Short Integer Commands:
   encode-int <number>     Encode a non-negative integer into a Base-19 code
   decode-int <code>       Decode and validate a Base-19 integer code
   validate-int <code>     Check if a Base-19 integer code is valid (exits 0 or 1)
+  scrambler-params        Generate random secret scrambler parameters (.env format)
 
 Options:
   --format <style>        UUID output grouping: uuid (default), quad, none
@@ -35,6 +37,7 @@ Options:
   --scramble              Scramble/unscramble integer IDs using a bijective permutation
   --multiplier <n>        Custom scrambler multiplier (not divisible by 19)
   --offset <n>            Custom scrambler additive offset
+  --json                  Output scrambler-params as JSON instead of .env lines
   -h, --help              Show this help message
 
 Examples:
@@ -44,6 +47,7 @@ Examples:
   uuid-19 decode XTPMKHEB-A987-6543-210X-TPMKHEBA9876
   uuid-19 encode-int 42 --length 7 --scramble
   uuid-19 decode-int 4H8E2K9 --scramble
+  uuid-19 scrambler-params --length 7
 `.trim();
 
 function parseArgs(argv) {
@@ -51,6 +55,7 @@ function parseArgs(argv) {
   let format = 'uuid';
   let length = 7;
   let scramble = false;
+  let json = false;
   let multiplier;
   let offset;
 
@@ -70,6 +75,8 @@ function parseArgs(argv) {
       length = Number(arg.split('=')[1]);
     } else if (arg === '--scramble') {
       scramble = true;
+    } else if (arg === '--json') {
+      json = true;
     } else if (arg === '--multiplier') {
       multiplier = BigInt(argv[++i]);
     } else if (arg.startsWith('--multiplier=')) {
@@ -89,6 +96,7 @@ function parseArgs(argv) {
     format,
     length,
     scramble,
+    json,
     multiplier,
     offset,
   };
@@ -112,7 +120,7 @@ function buildScrambler({ length, multiplier, offset }) {
 
 try {
   const opts = parseArgs(process.argv.slice(2));
-  const { command, format, length, scramble } = opts;
+  const { command, format, length, scramble, json } = opts;
   const input = opts.input ?? readStdinIfPiped();
 
   switch (command) {
@@ -157,7 +165,6 @@ try {
       const clean = input.replace(/[\s-]/g, '');
       let value = decodeInt19(clean);
       if (scramble) {
-        // Infer length directly from the input string length so --length isn't required on decode
         value = buildScrambler({ ...opts, length: clean.length }).unscramble(value);
       }
       console.log(value.toString());
@@ -171,8 +178,29 @@ try {
       process.exit(valid ? 0 : 1);
     }
 
+    case 'scrambler-params': {
+      const params = generateScramblerParams(length);
+      if (json) {
+        console.log(
+            JSON.stringify(
+                {
+                  length: params.length,
+                  multiplier: params.multiplier.toString(),
+                  offset: params.offset.toString(),
+                },
+                null,
+                2
+            )
+        );
+      } else {
+        console.log(`UUID19_SCRAMBLER_LENGTH=${params.length}`);
+        console.log(`UUID19_SCRAMBLER_MULTIPLIER=${params.multiplier}n`);
+        console.log(`UUID19_SCRAMBLER_OFFSET=${params.offset}n`);
+      }
+      break;
+    }
+
     default: {
-      // Shorthand auto-detection when no subcommand is given
       const clean = command.replace(/[\s-]/g, '');
       if (/^[0-9a-fA-F]{32}$/.test(clean) && command.includes('-')) {
         console.log(encodeUUID19(command, { format }));

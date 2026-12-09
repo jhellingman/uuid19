@@ -24,49 +24,30 @@ export interface EncodeUUID19Options {
 
 /**
  * Formats a raw, unformatted 32-character UUID-19 string into the requested grouping style.
- *
- * @param raw32 - Unformatted 32-character UUID-19 string
- * @param format - Grouping style (`'uuid'`, `'quad'`, or `'none'`)
- * @returns The formatted UUID-19 string
- * @throws {Error} If `raw32` is not 32 characters long or `format` is invalid
  */
 export declare function formatUUID19(
-  raw32: string,
-  format?: UUID19Format
+    raw32: string,
+    format?: UUID19Format
 ): string;
 
 /**
  * Encodes a standard hexadecimal UUID string into a 32-character (plus optional hyphens) UUID-19 string.
- *
- * @param uuid - Standard 36-character (hyphenated) or 32-character hexadecimal UUID
- * @param options - Optional formatting configuration
- * @returns Encoded UUID-19 string with Modulo-19 check character
- * @throws {TypeError} If `uuid` is not a string
- * @throws {Error} If `uuid` is not a valid 128-bit hexadecimal UUID
  */
 export declare function encodeUUID19(
-  uuid: string,
-  options?: EncodeUUID19Options
+    uuid: string,
+    options?: EncodeUUID19Options
 ): string;
 
 /**
  * Decodes and validates a UUID-19 string back into a canonical lowercase hexadecimal UUID.
  * Automatically strips hyphens/whitespace, normalizes Latin/Greek/Cyrillic homoglyphs,
  * and resolves single ambiguous lookalikes (`G`, `C`, `U`, `V`, `Y`) via the check digit.
- *
- * @param encodedStr - UUID-19 string in any supported grouping format
- * @returns Canonical lowercase 36-character UUID (`8-4-4-4-12` hex)
- * @throws {TypeError} If `encodedStr` is not a string
- * @throws {Error} If the length is invalid, unrecognized characters appear, or the checksum fails
  */
 export declare function decodeUUID19(encodedStr: string): string;
 
 /**
  * Validates whether a string is a syntactically and mathematically valid UUID-19 value
  * without throwing an error.
- *
- * @param encodedStr - Candidate UUID-19 string
- * @returns `true` if valid and decodable; otherwise `false`
  */
 export declare function isValidUUID19(encodedStr: string): boolean;
 
@@ -77,8 +58,8 @@ export declare function isValidUUID19(encodedStr: string): boolean;
  * @param length - Total output length including 1 check character (default: `7`)
  */
 export declare function encodeInt19(
-  num: number | bigint,
-  length?: number
+    num: number | bigint,
+    length?: number
 ): string;
 
 /**
@@ -107,10 +88,24 @@ export interface Scrambler19Options {
    */
   multiplier?: bigint | number;
   /**
-   * Secret additive offset.
-   * @default 1357911n
+   * 'Secret' additive offset.
+   * @default 1357912n
    */
   offset?: bigint | number;
+  /**
+   * Reject weak or trivial multipliers and offsets that produce poor diffusion.
+   * @default true
+   */
+  strict?: boolean;
+}
+
+/**
+ * Generated parameter set returned by `generateScramblerParams`.
+ */
+export interface GeneratedScramblerParams {
+  length: number;
+  multiplier: bigint;
+  offset: bigint;
 }
 
 /**
@@ -129,5 +124,15 @@ export interface Scrambler19 {
  * Creates a 1-to-1 reversible linear congruential scrambler for Base-19 integer codes.
  */
 export declare function createScrambler19(
-  options?: Scrambler19Options
+    options?: Scrambler19Options
 ): Scrambler19;
+
+/**
+ * Generates cryptographically random, well-diffused secret scrambler parameters
+ * for a given code length.
+ *
+ * @param length - Total encoded string length including 1 check character (default: `7`)
+ */
+export declare function generateScramblerParams(
+    length?: number
+): GeneratedScramblerParams;

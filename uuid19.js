@@ -429,7 +429,7 @@ export function createScrambler19({
  * @param {number} [length=7]
  * @returns {{ length: number, multiplier: bigint, offset: bigint }}
  */
-export function suggestScramblerParams(length = 7) {
+export function generateScramblerParams(length = 7) {
 
   if (!Number.isInteger(length) || length < 2) throw new RangeError('Total length must be at least 2 characters');
 

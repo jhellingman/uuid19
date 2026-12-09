@@ -11,7 +11,7 @@ import {
   decodeInt19,
   isValidInt19,
   createScrambler19,
-  suggestScramblerParams,
+  generateScramblerParams,
 } from './uuid19.js';
 
 describe('UUID-19', () => {
@@ -335,7 +335,7 @@ describe('Short Integer Base-19 & Scrambler', () => {
 
   it('generates valid, well-diffused scrambler parameters across different lengths', () => {
     for (const length of [2, 5, 7, 8, 12, 16]) {
-      const params = suggestScramblerParams(length);
+      const params = generateScramblerParams(length);
       assert.equal(params.length, length);
 
       // Must pass strict validation out of the box
@@ -355,7 +355,7 @@ describe('Short Integer Base-19 & Scrambler', () => {
   });
 
   it('produces strong avalanche diffusion for consecutive IDs (0, 1, 2)', () => {
-    const params = suggestScramblerParams(7);
+    const params = generateScramblerParams(7);
     const scrambler = createScrambler19(params);
 
     const code0 = encodeInt19(scrambler.scramble(0n), 7);
@@ -371,10 +371,10 @@ describe('Short Integer Base-19 & Scrambler', () => {
   });
 
   it('rejects invalid lengths in suggestScramblerParams', () => {
-    assert.throws(() => suggestScramblerParams(1), RangeError);
-    assert.throws(() => suggestScramblerParams(0), RangeError);
-    assert.throws(() => suggestScramblerParams(-5), RangeError);
-    assert.throws(() => suggestScramblerParams(3.5), RangeError);
+    assert.throws(() => generateScramblerParams(1), RangeError);
+    assert.throws(() => generateScramblerParams(0), RangeError);
+    assert.throws(() => generateScramblerParams(-5), RangeError);
+    assert.throws(() => generateScramblerParams(3.5), RangeError);
   });
 
 });
