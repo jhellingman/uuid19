@@ -22,7 +22,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test uuid19.test.js",
+    "test": "node --test uuid19.test.js cli.test.js",
     "typecheck": "tsc --noEmit --allowJs --checkJs uuid19.js"
   },
   "keywords": [

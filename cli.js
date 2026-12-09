@@ -34,7 +34,8 @@ Short Integer Commands:
 Options:
   --format <style>        UUID output grouping: uuid (default), quad, none
   --length <n>            Total length for short integer codes (default: 7)
-  --scramble              Scramble/unscramble integer IDs using a bijective permutation
+  --scramble              Encode and scramble an integer using a bijective permutation
+  --descramble            Decode and unscramble a Base-19 code back to the original ID
   --multiplier <n>        Custom scrambler multiplier (not divisible by 19)
   --offset <n>            Custom scrambler additive offset
   --json                  Output scrambler-params as JSON instead of .env lines
@@ -50,14 +51,11 @@ Examples:
   uuid-19 new --format quad
   uuid-19 encode 550e8400-e29b-41d4-a716-446655440000
   uuid-19 decode XTPMKHEB-A987-6543-210X-TPMKHEBA9876
-  uuid-19 encode-int 42 --length 7 --scramble
-  uuid-19 decode-int 4H8E2K9 --scramble
+  uuid-19 42 --scramble
+  uuid-19 7391824 --descramble
   uuid-19 scrambler-params --length 7
 `.trim();
 
-/**
- * Parses a BigInt from CLI flags or environment variables, tolerating a trailing 'n'.
- */
 function parseBigIntValue(raw, label) {
   const cleaned = String(raw).trim().replace(/n$/i, '');
   if (!/^-?\d+$/.test(cleaned)) {
@@ -73,7 +71,6 @@ function getEnvDefaults() {
 
   return {
     length: envLength ? Number(envLength) : 7,
-    lengthFromEnv: Boolean(envLength),
     multiplier: envMultiplier
         ? parseBigIntValue(envMultiplier, 'UUID19_SCRAMBLER_MULTIPLIER')
         : undefined,
@@ -88,8 +85,8 @@ function parseArgs(argv) {
   const args = [];
   let format = 'uuid';
   let length = env.length;
-  let lengthExplicit = false;
   let scramble = false;
+  let descramble = false;
   let json = false;
   let multiplier = env.multiplier;
   let offset = env.offset;
@@ -106,12 +103,12 @@ function parseArgs(argv) {
       format = arg.split('=')[1];
     } else if (arg === '--length') {
       length = Number(argv[++i]);
-      lengthExplicit = true;
     } else if (arg.startsWith('--length=')) {
       length = Number(arg.split('=')[1]);
-      lengthExplicit = true;
     } else if (arg === '--scramble') {
       scramble = true;
+    } else if (arg === '--descramble' || arg === '--unscramble') {
+      descramble = true;
     } else if (arg === '--json') {
       json = true;
     } else if (arg === '--multiplier') {
@@ -127,13 +124,17 @@ function parseArgs(argv) {
     }
   }
 
+  if (scramble && descramble) {
+    throw new Error('Cannot specify both --scramble and --descramble');
+  }
+
   return {
     command: args[0] || 'new',
     input: args[1],
     format,
     length,
-    lengthExplicit,
     scramble,
+    descramble,
     json,
     multiplier,
     offset,
@@ -158,7 +159,7 @@ function buildScrambler({ length, multiplier, offset }) {
 
 try {
   const opts = parseArgs(process.argv.slice(2));
-  const { command, format, length, scramble, json } = opts;
+  const { command, format, length, scramble, descramble, json } = opts;
   const input = opts.input ?? readStdinIfPiped();
 
   switch (command) {
@@ -190,6 +191,7 @@ try {
 
     case 'encode-int': {
       if (!input) throw new Error('Missing integer to encode.');
+      if (descramble) throw new Error('Cannot use --descramble with encode-int.');
       let value = parseBigIntValue(input, 'input');
       if (scramble) {
         value = buildScrambler(opts).scramble(value);
@@ -202,7 +204,7 @@ try {
       if (!input) throw new Error('Missing Base-19 integer code to decode.');
       const clean = input.replace(/[\s-]/g, '');
       let value = decodeInt19(clean);
-      if (scramble) {
+      if (descramble || scramble) {
         value = buildScrambler({ ...opts, length: clean.length }).unscramble(value);
       }
       console.log(value.toString());
@@ -240,18 +242,32 @@ try {
 
     default: {
       const clean = command.replace(/[\s-]/g, '');
+
+      // Explicit --descramble always decodes & unscrambles, even if the code is all digits (0-9)
+      if (descramble) {
+        let value = decodeInt19(clean);
+        value = buildScrambler({ ...opts, length: clean.length }).unscramble(value);
+        console.log(value.toString());
+        break;
+      }
+
+      // Explicit --scramble always encodes & scrambles a raw integer
+      if (scramble) {
+        const rawInt = parseBigIntValue(command, 'input');
+        const scrambled = buildScrambler(opts).scramble(rawInt);
+        console.log(encodeInt19(scrambled, length));
+        break;
+      }
+
+      // Standard unscrambled shorthand auto-detection
       if (/^[0-9a-fA-F]{32}$/.test(clean) && command.includes('-')) {
         console.log(encodeUUID19(command, { format }));
       } else if (/^\d+$/.test(command)) {
-        let value = BigInt(command);
-        if (scramble) value = buildScrambler(opts).scramble(value);
-        console.log(encodeInt19(value, length));
+        console.log(encodeInt19(BigInt(command), length));
       } else if (clean.length === 32 && isValidUUID19(command)) {
         console.log(decodeUUID19(command));
       } else if (clean.length >= 2 && clean.length !== 32 && isValidInt19(command)) {
-        let value = decodeInt19(clean);
-        if (scramble) value = buildScrambler({ ...opts, length: clean.length }).unscramble(value);
-        console.log(value.toString());
+        console.log(decodeInt19(clean).toString());
       } else {
         throw new Error(`Unknown command or invalid ID: '${command}'. Run 'uuid-19 --help' for usage.`);
       }

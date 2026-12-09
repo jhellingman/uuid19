@@ -95,7 +95,9 @@ isValidUUID19(id); // => true
 
 ## CLI Usage
 
-You can generate, encode, decode, and validate UUID-19 strings directly from the terminal using `npx` (or by installing globally with `npm install -g uuid-19`):
+Generate, encode, decode, validate, and scramble identifiers directly from the terminal using `npx` (or install globally with `npm install -g uuid-19`):
+
+### UUID-19 Commands
 
 ```bash
 # Generate a new random v4 UUID-19 (default 8-4-4-4-12 format)
@@ -120,6 +122,41 @@ npx uuid-19 validate XH8E9K2M-4P7T-1A3B-5E0K-9M2A7T1X83P4
 # Pipe input via stdin
 uuidgen | npx uuid-19 encode
 ```
+
+### Short Integer & Scrambler Commands
+
+```bash
+# Encode and decode a sequential integer (default length: 7 characters)
+npx uuid-19 encode-int 42
+npx uuid-19 decode-int XXXXX4K
+
+# Scramble a sequential ID on encode and descramble it back on decode
+npx uuid-19 42 --scramble
+npx uuid-19 7391824 --descramble
+
+# Validate a short Base-19 code in shell scripts
+npx uuid-19 validate-int 7391824
+
+# Generate cryptographically random scrambler secrets (.env format or --json)
+npx uuid-19 scrambler-params --length 7 > .env
+npx uuid-19 scrambler-params --length 12 --json
+```
+
+### Environment Variables
+
+The CLI automatically reads your scrambler configuration from environment variables whenever `--length`, `--multiplier`, or `--offset` are not passed as flags:
+
+| Variable                      | Description                                                                        |
+|:------------------------------|:-----------------------------------------------------------------------------------|
+| `UUID19_SCRAMBLER_LENGTH`     | Default code length when `--length` is omitted (default: `7`).                     |
+| `UUID19_SCRAMBLER_MULTIPLIER` | Secret multiplier (accepts plain integers or `BigInt` strings ending in `n`).      |
+| `UUID19_SCRAMBLER_OFFSET`     | Secret additive offset (accepts plain integers or `BigInt` strings ending in `n`). |
+
+```bash
+# Load generated .env secrets directly in Node.js 20.6+
+node --env-file=.env cli.js 42 --scramble
+```
+
 
 
 ## Running Tests
